@@ -5,6 +5,8 @@ This module provides functions for visualizing clustering results,
 target plane patterns, and focal plane distributions.
 """
 
+from __future__ import annotations
+
 from typing import Optional, Tuple, Dict, List, Any
 import numpy as np
 import pandas as pd

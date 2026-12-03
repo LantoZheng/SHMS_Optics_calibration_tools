@@ -14,7 +14,7 @@ This package provides tools for:
 
 Quick Start
 -----------
->>> from shms_optics_calibration import (
+>>> from SHMS_Optics_calibration_tools import (
 ...     load_and_prepare_data,
 ...     classify_foils_with_range,
 ...     auto_dbscan_clustering,
@@ -72,7 +72,7 @@ References
   for Data Clustering"
 """
 
-__version__ = '0.1.0'
+__version__ = '0.2.0'
 __author__ = 'SHMS Optics Calibration Team'
 __license__ = 'MIT'
 

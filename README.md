@@ -20,8 +20,8 @@ A Python package for SHMS (Super High Momentum Spectrometer) optics calibration 
 
 ```bash
 # Clone the repository
-git clone https://github.com/LantoZheng/AI-ML-R-SIDIS.git
-cd AI-ML-R-SIDIS
+git clone https://github.com/LantoZheng/SHMS_Optics_calibration_tools.git
+cd SHMS_Optics_calibration_tools
 
 # Install the package
 pip install .
@@ -46,13 +46,45 @@ pip install .[hdbscan]
 pip install .[all]
 ```
 
+## Pass-1 clustering and foil/hole indexing
+
+Install from this checkout, then run the public synthetic example.
+
+```sh
+python -m pip install .
+python examples/synthetic.py demo
+shms-index cluster demo/events.npz demo-clusters
+shms-index index demo/events.npz demo-clusters/members.npz demo/mc.npz demo/classes.csv demo-index
+shms-index index demo/events.npz demo-clusters/members.npz demo/mc.npz demo/classes.csv demo-densest --window densest
+```
+
+Run `python examples/check.py` to check both policies against the synthetic truth and verify that every input event is retained.
+
+The clustering step seeds HDBSCAN in FP5D at replay δ > −10% and extends branches downward in one-percentage-point bands using local PCA and kNN density checks. It retains noise, pending branch decisions, and per-step diagnostics. The index step screens parent clusters for split structure, then ranks momentum-matched MC distributions in scaled FP4 using bounded rigid alignment and bidirectional overlap. It keeps the best and runner-up candidates, score margins, and shared hole identities.
+
+### Input and output
+
+| File | Required fields |
+|---|---|
+| Event NPZ | Unique integer `event_uid`, replay `delta_percent`, `fp4` in x, y, x′, y′ order (cm, cm, rad, rad). The clustering step uses `flow` with five columns, or fits it from `fp4`, `raster_y_adc`, and `reco_targets` (sieve x, sieve y, target y in cm) after installing `.[flow]`. |
+| Membership NPZ | `event_uid` in event-file order and `local_growth_cluster` from the clustering step. For a fixed-object comparison, supply `event_uid` and `cluster_id` instead. Negative IDs are unassigned. |
+| MC NPZ | `fp4` in the same units, `thrown_delta_percent`, integer `joint_class_id`, and integer `entry`. The matching reference uses entries with `entry % 5 != 0`. |
+| Geometry CSV | Unique `joint_class_id` and integer `foil_id`, `hole_col`, and `hole_row`. The class table determines which physical holes are available for indexing. |
+
+Outputs include `members.npz`, `flow.npz`, the growth diagnostics, `indexed_events.npz`, `object_candidates.csv`, the full `ranking.csv`, and the structure screen. The index audit distinguishes direct in-window evidence, identity transfers, pending objects, and unclustered events. All real-data labels are candidates for review. The flow uses reconstruction targets, so this pipeline's real-data output does not constitute independent optics validation.
+
+The default window uses replay δ from 0% to 10% if the object has any events there. Otherwise it chooses the first descending 10-percentage-point window with at least 20 events. The densest option holds object membership fixed and chooses the 10-point window containing the most events. Reference classes need at least eight matching MC events. Use `--mc-pcentral` and `--replay-pcentral` to express the MC window on the replay momentum denominator; both default to 6.358 GeV. The FP4 scale defaults to the joint 25521/25522 fit and can be supplied with `--scale`. Use `--split-confirmed` when the run's MC structure controls support automatic fragment splitting.
+
+For Run 25521 indexed-222 outputs and downstream SVD diagnostics, see the [results repository](https://github.com/LantoZheng/shms-run25521-index222-svd).
+
 ## Dependencies
 
 ### Required
-- numpy >= 1.20.0
-- pandas >= 1.3.0
-- scipy >= 1.7.0
-- scikit-learn >= 1.0.0
+- Python >= 3.10
+- NumPy >= 1.24
+- pandas >= 1.5
+- SciPy >= 1.10
+- scikit-learn >= 1.3
 
 ### Optional
 - matplotlib >= 3.4.0 (visualization)
@@ -65,7 +97,7 @@ pip install .[all]
 ### Basic Usage
 
 ```python
-from shms_optics_calibration import (
+from SHMS_Optics_calibration_tools import (
     load_and_prepare_data,
     classify_foils_with_range,
     auto_dbscan_clustering,
@@ -98,7 +130,7 @@ visualize_dbscan_results(
 ### Clustering by All Foil Positions
 
 ```python
-from shms_optics_calibration import (
+from SHMS_Optics_calibration_tools import (
     load_and_prepare_data,
     classify_foils_with_range,
     cluster_by_foil_position,
@@ -122,7 +154,7 @@ print(grid_index[['foil_position', 'cluster', 'row', 'col']].head(20))
 ### Using Configuration Objects
 
 ```python
-from shms_optics_calibration import (
+from SHMS_Optics_calibration_tools import (
     DBSCANConfig,
     auto_dbscan_clustering
 )
@@ -142,7 +174,7 @@ df_clustered, eps, n = auto_dbscan_clustering(df, config=config)
 ### Benchmark Evaluation (with Simulation Data)
 
 ```python
-from shms_optics_calibration import (
+from SHMS_Optics_calibration_tools import (
     load_simulation_data,
     auto_dbscan_clustering,
     calculate_cluster_metrics
